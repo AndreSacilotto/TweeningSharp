@@ -42,8 +42,8 @@ public interface ITween<T> where T : IFloatingPoint<T>
 
     /// <summary>Total time required to play the entire tween</summary>
     /// <returns>-1 if loops is negative</returns>
-    public T GetCompletationTime();
+    T GetCompletationTime();
     /// <summary>Time that is still play rest of the tween</summary>
     /// <returns>-1 if loops is negative</returns>
-    public T GetTimeLeft();
+    T GetTimeLeft();
 }

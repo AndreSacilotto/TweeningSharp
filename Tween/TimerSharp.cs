@@ -2,50 +2,48 @@
 
 namespace TweeningSharp;
 
-public class TimerSharp<TNumber> : ITween<TNumber>, IRequireGameLoop<TNumber> where TNumber : unmanaged, IFloatingPoint<TNumber>
+public class TimerSharp<TNumber>(TNumber delay) : ITween<TNumber>, IRequireGameLoop<TNumber> where TNumber : unmanaged, IFloatingPoint<TNumber>
 {
     #region Event
 
-    private Action? onTimeout;
+    private Action? _onTimeout;
 
     /// <summary>Timeout is invoked every time the timer ends or a new loop starts</summary>
     public event Action OnTimeout
     {
         add
         {
-            onTimeout += value;
+            _onTimeout += value;
         }
         remove
         {
-            onTimeout -= value;
-            if (onTimeout == null)
+            _onTimeout -= value;
+            if (_onTimeout == null)
                 Stop();
         }
     }
 
     #endregion
 
-    private int loops, loopsLeft;
+    private int _loops, _loopsLeft;
 
-    private bool paused = true;
-    private bool finished = false;
+    private bool _paused = true;
+    private bool _finished = false;
 
-    private TNumber timeAccumulator, delay;
+    private TNumber _timeAccumulator;
 
-    public TimerSharp(TNumber delay) => this.delay = delay;
-
-    public bool IsFinished => paused;
-    public bool IsPaused => paused;
-    public TNumber Time => timeAccumulator;
-    public int LoopsLeft => loopsLeft;
+    public bool IsFinished => _paused;
+    public bool IsPaused => _paused;
+    public TNumber Time => _timeAccumulator;
+    public int LoopsLeft => _loopsLeft;
 
     public int Loops
     {
-        get => loops;
+        get => _loops;
         set
         {
-            loops = value;
-            loopsLeft = Math.Min(loops, loopsLeft);
+            _loops = value;
+            _loopsLeft = Math.Min(_loops, _loopsLeft);
         }
     }
 
@@ -55,24 +53,24 @@ public class TimerSharp<TNumber> : ITween<TNumber>, IRequireGameLoop<TNumber> wh
         set
         {
             delay = value;
-            timeAccumulator = TNumber.Min(timeAccumulator, delay);
+            _timeAccumulator = TNumber.Min(_timeAccumulator, delay);
         }
     }
 
-    public TNumber LoopPercentage => timeAccumulator / delay;
-    public TNumber TotalPercentage => timeAccumulator / GetCompletationTime();
+    public TNumber LoopPercentage => _timeAccumulator / delay;
+    public TNumber TotalPercentage => _timeAccumulator / GetCompletationTime();
 
     public void Step(TNumber delta)
     {
-        if (paused)
+        if (_paused)
             return;
-        timeAccumulator += delta;
-        if (timeAccumulator >= delay)
+        _timeAccumulator += delta;
+        if (_timeAccumulator >= delay)
         {
             if (NextLoop()) 
             {
-                onTimeout?.Invoke();
-                var overshot = timeAccumulator - delay;
+                _onTimeout?.Invoke();
+                var overshot = _timeAccumulator - delay;
                 Reset();
                 Step(overshot);
             }
@@ -83,18 +81,18 @@ public class TimerSharp<TNumber> : ITween<TNumber>, IRequireGameLoop<TNumber> wh
     
     private void End() 
     {
-        finished = true;
-        paused = true;
-        onTimeout?.Invoke();
+        _finished = true;
+        _paused = true;
+        _onTimeout?.Invoke();
     }
 
     private bool NextLoop()
     {
-        if (loopsLeft < 0)
+        if (_loopsLeft < 0)
             return true;
-        if (loopsLeft > 0)
+        if (_loopsLeft > 0)
         {
-            loopsLeft--;
+            _loopsLeft--;
             return true;
         }
         return false;
@@ -102,18 +100,18 @@ public class TimerSharp<TNumber> : ITween<TNumber>, IRequireGameLoop<TNumber> wh
 
     public void Reset()
     {
-        timeAccumulator = TNumber.Zero;
-        loopsLeft = loops;
+        _timeAccumulator = TNumber.Zero;
+        _loopsLeft = _loops;
     }
 
     public void Start()
     {
-        if (finished)
+        if (_finished)
             Reset();
-        paused = false;
+        _paused = false;
     }
 
-    public void Pause() => paused = true;
+    public void Pause() => _paused = true;
 
     public void Stop()
     {
@@ -123,28 +121,28 @@ public class TimerSharp<TNumber> : ITween<TNumber>, IRequireGameLoop<TNumber> wh
 
     public void Complete() 
     {
-        if (loops < 0)
+        if (_loops < 0)
             return;
         End();
     }
 
     public void Close()
     {
-        onTimeout = null;
+        _onTimeout = null;
     }
 
     public TNumber GetCompletationTime()
     {
-        if (loops < 0)
+        if (_loops < 0)
             return TNumber.NegativeOne;
-        return delay * (TNumber.One + TNumber.CreateChecked(loops));
+        return delay * (TNumber.One + TNumber.CreateChecked(_loops));
     }
 
     public TNumber GetTimeLeft()
     {
-        if (loops < 0)
+        if (_loops < 0)
             return TNumber.NegativeOne;
-        return GetCompletationTime() - timeAccumulator;
+        return GetCompletationTime() - _timeAccumulator;
     }
 
 }

@@ -4,38 +4,38 @@ namespace TweeningSharp;
 
 public class QuadBezierCurve : IBezierCurve<real_t>
 {
-    private readonly real_t ax, ay;
-    private readonly real_t bx, by;
+    private readonly real_t _ax, _ay;
+    private readonly real_t _bx, _by;
 
-    private readonly real_t[]? sampledSpline;
-    private readonly real_t sampledStep;
+    private readonly real_t[]? _sampledSpline;
+    private readonly real_t _sampledStep;
 
     /// <param name="x">control point X</param>
     /// <param name="y">control point Y</param>
     public QuadBezierCurve(real_t x, real_t y, int tableSize = CubicBezierCurve.SPLINE_TABLE_SIZE)
     {
-        QuadBezierCoefficients(x, out ax, out bx);
-        QuadBezierCoefficients(y, out ay, out by);
+        QuadBezierCoefficients(x, out _ax, out _bx);
+        QuadBezierCoefficients(y, out _ay, out _by);
 
         //Sample Spline
         if (x == y) // check for linearity
         {
-            sampledSpline = null;
-            sampledStep = 0;
+            _sampledSpline = null;
+            _sampledStep = 0;
         }
         else
         {
-            sampledSpline = new real_t[tableSize];
-            sampledStep = 1f / (tableSize - 1);
+            _sampledSpline = new real_t[tableSize];
+            _sampledStep = 1f / (tableSize - 1);
             for (int i = 0; i < tableSize; i++)
-                sampledSpline[i] = HornerMethodQuad(ax, bx, 0f, i * sampledStep); // get the curve
+                _sampledSpline[i] = HornerMethodQuad(_ax, _bx, 0f, i * _sampledStep); // get the curve
         }
     }
 
     public void GetControlPoint(out real_t x, out real_t y)
     {
-        x = bx / 2f;
-        y = by / 2f;
+        x = _bx / 2f;
+        y = _by / 2f;
         // or (1 - ax)/2f
     }
 
@@ -47,35 +47,35 @@ public class QuadBezierCurve : IBezierCurve<real_t>
         if (t >= 1f)
             return 1f;
 
-        if (sampledSpline == null) // means it is linear
+        if (_sampledSpline == null) // means it is linear
             return t;
 
         int sampleIndex;
-        for (sampleIndex = 1; sampleIndex < sampledSpline.Length; sampleIndex++)
-            if (t <= sampledSpline[sampleIndex])
+        for (sampleIndex = 1; sampleIndex < _sampledSpline.Length; sampleIndex++)
+            if (t <= _sampledSpline[sampleIndex])
                 break;
 
         int previusIndex = sampleIndex - 1;
-        real_t interpolate = (t - sampledSpline[previusIndex]) / (sampledSpline[sampleIndex] - sampledSpline[previusIndex]);
-        real_t interval = previusIndex * sampledStep;
-        real_t guessedT = interval + interpolate * sampledStep;
+        real_t interpolate = (t - _sampledSpline[previusIndex]) / (_sampledSpline[sampleIndex] - _sampledSpline[previusIndex]);
+        real_t interval = previusIndex * _sampledStep;
+        real_t guessedT = interval + interpolate * _sampledStep;
 
-        real_t guessedSlope = HornerMethodQuadFirstDerivative(ax, bx, guessedT);
+        real_t guessedSlope = HornerMethodQuadFirstDerivative(_ax, _bx, guessedT);
 
         real_t xT;
 
         //If the slope is too small NewtonRaphson iteration wont'x converge on a root
         if (guessedSlope >= CubicBezierCurve.NEWTON_MIN_SLOPE)
         {
-            xT = NewtonRaphsonQuad(ax, bx, 0f, t, guessedT);
+            xT = NewtonRaphsonQuad(_ax, _bx, 0f, t, guessedT);
         }
         //If NewtonRaphson fail and the slope is 0, bisection will not work
         else if (MathF.Abs(guessedSlope) < MathConst.EPSILON_FLOAT)
             xT = guessedT;
         else
-            xT = BisectionMethodQuad(ax, bx, 0f, t, interval, interval + sampledStep);
+            xT = BisectionMethodQuad(_ax, _bx, 0f, t, interval, interval + _sampledStep);
 
-        return HornerMethodQuad(ay, by, 0f, xT);
+        return HornerMethodQuad(_ay, _by, 0f, xT);
     }
 
     #region Horner Method

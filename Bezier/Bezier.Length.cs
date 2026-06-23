@@ -38,6 +38,4 @@ public static partial class Bezier
             (end - control1).Length();
         return chord / 2;
     }
-
-
 }
